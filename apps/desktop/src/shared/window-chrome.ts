@@ -78,6 +78,24 @@ export const WALLPAPER_PRESETS: readonly WallpaperPreset[] = [
       "linear-gradient(160deg, #f4ebda 0%, #eadcc4 24%, #decbae 50%, #ede0ca 76%, #f5eddd 100%)",
   },
   {
+    id: "parchment",
+    name: "羊皮纸",
+    gradient:
+      "linear-gradient(160deg, #f7f0df 0%, #f0e5cd 24%, #e9dbbf 50%, #efe4cf 76%, #f8f2e1 100%)",
+  },
+  {
+    id: "eyecare",
+    name: "护眼绿",
+    gradient:
+      "linear-gradient(160deg, #dcefe0 0%, #c8e4cd 24%, #b5d8bb 50%, #cde6d2 76%, #e0f1e3 100%)",
+  },
+  {
+    id: "gray",
+    name: "素灰",
+    gradient:
+      "linear-gradient(160deg, #ececec 0%, #e0e0e0 24%, #d4d4d4 50%, #e2e2e2 76%, #eeeeee 100%)",
+  },
+  {
     id: "dusk",
     name: "暮色",
     gradient:
