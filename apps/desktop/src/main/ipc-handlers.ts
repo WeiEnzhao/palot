@@ -733,6 +733,14 @@ export function registerIpcHandlers(options: NonNullable<typeof ipcTrust>): void
     void state.then((resolved) => broadcastWallpaperBackdrop(resolved));
     return state;
   });
+  register(IPC_CHANNELS.wallpaperBackdropPreset, async (event, preset: unknown) => {
+    assertTrustedMainFrame(event);
+    const state = await wallpaperBackdropService().setPreset(
+      typeof preset === "string" ? preset : null,
+    );
+    broadcastWallpaperBackdrop(state);
+    return state;
+  });
   register(IPC_CHANNELS.openSessionWindow, (event, input: unknown, connectionID: unknown) => {
     assertTrustedMainFrame(event);
     const sessionID = v.parse(identifier, input);

@@ -1188,6 +1188,7 @@ export const IPC_CHANNELS = {
   wallpaperBackdropChoose: "palot:wallpaper:backdrop-choose",
   wallpaperBackdropClear: "palot:wallpaper:backdrop-clear",
   wallpaperBackdropBlur: "palot:wallpaper:backdrop-blur",
+  wallpaperBackdropPreset: "palot:wallpaper:backdrop-preset",
   wallpaperBackdropChanged: "palot:wallpaper:backdrop-changed",
   wallpaperFullscreenChanged: "palot:wallpaper:fullscreen-changed",
   runtimeStatus: "palot:opencode:runtime-status",
@@ -1335,6 +1336,7 @@ export interface PalotApi {
   chooseWallpaperBackdrop(): Promise<WallpaperBackdropState | null>;
   clearWallpaperBackdrop(): Promise<WallpaperBackdropState>;
   setWallpaperBackdropBlur(tier: WallpaperBackdropBlur): Promise<WallpaperBackdropState>;
+  setWallpaperPreset(preset: string | null): Promise<WallpaperBackdropState>;
   onWallpaperBackdropChanged(listener: (state: WallpaperBackdropState) => void): () => void;
   onFullscreenChanged(listener: (fullscreen: boolean) => void): () => void;
   runtimeStatus(): Promise<OpenCodeRuntimeStatus>;

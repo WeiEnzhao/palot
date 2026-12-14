@@ -1,11 +1,11 @@
-/** Feeds the fullscreen backdrop layer: custom pick → system wallpaper → gradient fallback. */
+/** Feeds the fullscreen backdrop layer: preset → custom pick → system wallpaper → gradient fallback. */
 
 import { useEffect, useState } from "react";
-import type { WallpaperBackdropState } from "../../shared/window-chrome";
+import { wallpaperPreset, type WallpaperBackdropState } from "../../shared/window-chrome";
 
 export type FullscreenBackdropLayer =
   | { kind: "image"; url: string; blur: WallpaperBackdropState["blur"] }
-  | { kind: "gradient"; blur: null };
+  | { kind: "gradient"; blur: null; preset?: string };
 
 /** Backdrop blur per tier; strong matches the legacy fixed 48px wash. */
 export const BACKDROP_BLUR_PX: Record<WallpaperBackdropState["blur"], number> = {
@@ -16,6 +16,9 @@ export const BACKDROP_BLUR_PX: Record<WallpaperBackdropState["blur"], number> = 
 
 function toLayer(state: WallpaperBackdropState | null | undefined): FullscreenBackdropLayer {
   if (state?.image) return { kind: "image", url: state.image, blur: state.blur };
+  // Preset tints are image-free gradient washes; the gradient carries the preset id.
+  const preset = wallpaperPreset(state?.preset);
+  if (preset) return { kind: "gradient", blur: null, preset: preset.id };
   // No static source (dynamic/system-default wallpaper): fall back to the themed gradient wash.
   return { kind: "gradient", blur: null };
 }
@@ -77,15 +80,20 @@ export function useFullscreenBackdrop(): FullscreenBackdropLayer | null {
     if (!layer) {
       delete root.dataset.palotWallpaper;
       root.style.removeProperty("--palot-wallpaper-image");
+      root.style.removeProperty("--palot-wallpaper-gradient");
       return;
     }
     if (layer.kind === "image") {
       root.dataset.palotWallpaper = "image";
+      root.style.removeProperty("--palot-wallpaper-gradient");
       root.style.setProperty("--palot-wallpaper-image", `url(${layer.url})`);
-    } else {
-      root.dataset.palotWallpaper = "gradient";
-      root.style.removeProperty("--palot-wallpaper-image");
+      return;
     }
+    root.dataset.palotWallpaper = "gradient";
+    root.style.removeProperty("--palot-wallpaper-image");
+    const preset = wallpaperPreset(layer.preset);
+    if (preset) root.style.setProperty("--palot-wallpaper-gradient", preset.gradient);
+    else root.style.removeProperty("--palot-wallpaper-gradient");
   }, [layer]);
 
   return layer;

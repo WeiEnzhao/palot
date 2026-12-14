@@ -51,10 +51,12 @@ import {
   NATIVE_GLASS_VARIANTS,
   SIDEBAR_MATERIALS,
   UI_FONT_OPTIONS,
+  WALLPAPER_PRESETS,
   WINDOW_MATERIALS,
   effectiveAppearanceTreatment,
   appearanceTheme,
   effectiveNativeGlass,
+  wallpaperPreset,
 } from "../../shared";
 import type { WallpaperBackdropBlur } from "../../shared/window-chrome";
 import type {
@@ -1805,6 +1807,7 @@ function AppearanceSettings() {
   }));
   const [source, setSource] = useState<string | null>(null);
   const [backdropBlur, setBackdropBlur] = useState<WallpaperBackdropBlur>("strong");
+  const [backdropPreset, setBackdropPreset] = useState<string | null>(null);
   useEffect(() => {
     // 防御式（同文件其余 API 均为可选链）：测试环境 window.palot 可能未 stub。
     const api = window.palot;
@@ -1814,6 +1817,7 @@ function AppearanceSettings() {
       .then((state) => {
         setSource(state.source);
         setBackdropBlur(state.blur);
+        setBackdropPreset(state.preset ?? null);
       })
       .catch(() => setSource(null));
   }, []);
@@ -1867,6 +1871,25 @@ function AppearanceSettings() {
     },
     resolved.scheme,
   );
+
+  const applyPreset = (preset: string | null) => {
+    const api = window.palot;
+    if (!api?.setWallpaperPreset) return;
+    void api
+      .setWallpaperPreset(preset)
+      .then((next) => {
+        setSource(next.source);
+        setBackdropPreset(next.preset ?? null);
+        const name = wallpaperPreset(preset)?.name;
+        toast.add({
+          type: "success",
+          title: name ? `已应用预设色调：${name}` : "已恢复默认背景",
+        });
+      })
+      .catch((error) => {
+        showErrorToast("预设色调设置失败", error);
+      });
+  };
 
   return (
     <>
@@ -2200,12 +2223,13 @@ function AppearanceSettings() {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={source !== "custom"}
+                  disabled={source !== "custom" && source !== "preset"}
                   onClick={() => {
                     void window.palot
                       .clearWallpaperBackdrop()
                       .then((next) => {
                         setSource(next.source);
+                        setBackdropPreset(next.preset ?? null);
                         toast.add({ type: "success", title: "已恢复跟随系统壁纸" });
                       })
                       .catch((error) => {
@@ -2215,6 +2239,31 @@ function AppearanceSettings() {
                 >
                   清除自定义
                 </Button>
+              </div>
+            }
+          />
+          <SettingsRow
+            title="预设色调"
+            description="磨砂感渐变背景，无需图片。选中后替代当前图片/系统壁纸来源；「清除自定义」恢复跟随。"
+            control={
+              <div className="flex w-full flex-wrap items-center gap-2 @lg/settings:w-auto">
+                {WALLPAPER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={preset.name}
+                    aria-label={`预设色调：${preset.name}`}
+                    aria-pressed={backdropPreset === preset.id}
+                    onClick={() => applyPreset(preset.id)}
+                    className={cn(
+                      "size-7 shrink-0 cursor-pointer rounded-full ring-1 ring-inset ring-white/20 transition",
+                      backdropPreset === preset.id
+                        ? "ring-2 ring-primary"
+                        : "hover:ring-2 hover:ring-foreground/40",
+                    )}
+                    style={{ background: preset.gradient }}
+                  />
+                ))}
               </div>
             }
           />
@@ -2637,6 +2686,7 @@ function codeThemeOptions(preferences: AppearancePreferences, scheme: "light" | 
 function fullscreenBackdropSourceLabel(source: string | null): string {
   if (source === "custom") return "自定义图片";
   if (source === "system") return "系统壁纸";
+  if (source === "preset") return "预设色调";
   if (source === "builtin") return "默认（渐变重建）";
   return "尚未解析";
 }

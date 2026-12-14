@@ -1,4 +1,4 @@
-/** Resolves the fullscreen backdrop snapshot: custom pick → system wallpaper → builtin still. */
+/** Resolves the fullscreen backdrop snapshot: preset → custom pick → system wallpaper → builtin still. */
 
 import { app, dialog, nativeImage } from "electron";
 import { execFileSync, spawn } from "node:child_process";
@@ -6,10 +6,15 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Store from "electron-store";
-import type { WallpaperBackdropBlur, WallpaperBackdropState } from "../shared/window-chrome";
+import {
+  wallpaperPreset,
+  type WallpaperBackdropBlur,
+  type WallpaperBackdropState,
+} from "../shared/window-chrome";
 
 interface WallpaperStore {
   customPath?: string | null;
+  preset?: string | null;
   blur?: WallpaperBackdropBlur;
 }
 
@@ -102,20 +107,24 @@ async function rasterize(sourcePath: string): Promise<string | null> {
 
 async function resolveBackdrop(): Promise<WallpaperBackdropState> {
   const blur = currentBackdropBlur();
-  // 1. Custom pick stored by the settings pane always wins.
+  // 1. Preset frosted-glass tint wins while one is selected (no image involved).
+  const preset = wallpaperPreset(backdropStore.get("preset"));
+  if (preset) return { image: null, source: "preset", blur, preset: preset.id };
+
+  // 2. Custom pick stored by the settings pane.
   const customPath = backdropStore.get("customPath");
   if (customPath && (await exists(customPath))) {
     const image = await rasterize(customPath);
     if (image) return { image, source: "custom", blur };
   }
 
-  // 2. Whatever the system currently shows behind windows (custom photos set in System Settings).
+  // 3. Whatever the system currently shows behind windows (custom photos set in System Settings).
   for (const file of wallpaperIndexFiles()) {
     const image = await rasterize(file);
     if (image) return { image, source: "system", blur };
   }
 
-  // 3. Dynamic/system-default wallpapers have no static file; the renderer falls back to its own still.
+  // 4. Dynamic/system-default wallpapers have no static file; the renderer falls back to its own still.
   return { image: null, source: "builtin", blur };
 }
 
@@ -149,11 +158,21 @@ export function wallpaperBackdropService() {
       if (!picked) return null;
       const image = await rasterize(picked);
       if (!image) throw new Error("无法读取所选图片");
+      // Image and preset are exclusive sources: picking one clears the other.
+      backdropStore.set("preset", null);
       backdropStore.set("customPath", picked);
       return { image, source: "custom", blur: currentBackdropBlur() };
     },
+    async setPreset(id: string | null): Promise<WallpaperBackdropState> {
+      const preset = wallpaperPreset(id);
+      if (id && !preset) throw new Error(`未知的壁纸色调：${id}`);
+      backdropStore.set("preset", preset?.id ?? null);
+      if (preset) backdropStore.set("customPath", null);
+      return resolveBackdrop();
+    },
     async clear(): Promise<WallpaperBackdropState> {
       backdropStore.set("customPath", null);
+      backdropStore.set("preset", null);
       return resolveBackdrop();
     },
     async setBlur(tier: WallpaperBackdropBlur): Promise<WallpaperBackdropState> {

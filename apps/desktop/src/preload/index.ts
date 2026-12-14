@@ -100,6 +100,8 @@ const api: PalotApi = {
   clearWallpaperBackdrop: () => ipcRenderer.invoke(IPC_CHANNELS.wallpaperBackdropClear),
   setWallpaperBackdropBlur: (tier: WallpaperBackdropBlur) =>
     ipcRenderer.invoke(IPC_CHANNELS.wallpaperBackdropBlur, tier),
+  setWallpaperPreset: (preset: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.wallpaperBackdropPreset, preset),
   onWallpaperBackdropChanged: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, state: WallpaperBackdropState) =>
       listener(state);
